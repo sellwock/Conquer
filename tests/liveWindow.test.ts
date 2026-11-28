@@ -3,7 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { liveStage, playedShare, stageOf } from '../src/model/liveWindow';
 import { liveLook } from '../src/track/job';
-import { stageAhead, type FitState } from '../src/ui/bestBets';
+import { splitByStage, stageAhead, type FitState } from '../src/ui/bestBets';
+import type { GameMarket, Parlay } from '../src/model/parlays';
 import { STAGE_MIN_PICKS } from '../src/model/propFit';
 import type { PropEntry, PropSnap } from '../src/track/types';
 
@@ -47,18 +48,47 @@ describe('the live window', () => {
     expect(liveLook('nba', none, undefined, undefined)).toBeUndefined();
   });
 
-  it("lists a stretch's picks with the rest only once its own record is ahead over enough picks", () => {
-    type Picks = { win: number; loss: number; roi: number; lo: number; hi: number };
-    const fit = (late?: Picks) => ({ fits: { live: [0, 1, 0], minEdge: 0.03 }, file: { live: { ...(late ? { late: { picks: late } } : {}) } } }) as unknown as FitState;
+  type Flat = { win: number; loss: number; roi: number };
+  const Z: Flat = { win: 0, loss: 0, roi: 0 };
+  /** A fit whose 4th-quarter record went `all` overall and `fresh` on fresh lines. */
+  const lateFit = (all?: Flat, fresh?: Flat) =>
+    ({
+      fits: { live: [0, 1, 0], minEdge: 0.03 },
+      file: { live: { ...(all ? { late: { picks: { ...all, lo: 0, hi: 0 }, byAge: { fresh: fresh ?? Z, stale: Z, unknown: 0 } } } : {}) } },
+    }) as unknown as FitState;
+
+  it("lists a stretch's picks with the rest only once its fresh-line record is ahead over enough picks", () => {
     expect(STAGE_MIN_PICKS).toBe(100);
-    expect(stageAhead(fit(), 'tested')).toBe(true);
-    expect(stageAhead(fit(), 'late')).toBe(false);
+    expect(stageAhead(lateFit(), 'tested')).toBe(true);
+    expect(stageAhead(lateFit(), 'late')).toBe(false);
+    // The first week's 4th quarter: 147-70 overall, almost all of it on older lines. Not enough.
+    expect(stageAhead(lateFit({ win: 147, loss: 70, roi: 0.38 }, { win: 25, loss: 20, roi: 0.08 }), 'late')).toBe(false);
     // A good first night is a coin flip, not a record.
-    expect(stageAhead(fit({ win: 3, loss: 1, roi: 0.4, lo: -0.5, hi: 1 }), 'late')).toBe(false);
-    expect(stageAhead(fit({ win: 57, loss: 42, roi: 0.1, lo: -0.05, hi: 0.25 }), 'late')).toBe(false);
-    expect(stageAhead(fit({ win: 58, loss: 42, roi: 0.1, lo: -0.05, hi: 0.25 }), 'late')).toBe(true);
-    expect(stageAhead(fit({ win: 50, loss: 55, roi: -0.05, lo: -0.2, hi: 0.1 }), 'late')).toBe(false);
+    expect(stageAhead(lateFit({ win: 3, loss: 1, roi: 0.4 }, { win: 3, loss: 1, roi: 0.4 }), 'late')).toBe(false);
+    expect(stageAhead(lateFit({ win: 120, loss: 90, roi: 0.1 }, { win: 57, loss: 42, roi: 0.1 }), 'late')).toBe(false);
+    expect(stageAhead(lateFit({ win: 120, loss: 90, roi: 0.1 }, { win: 58, loss: 42, roi: 0.1 }), 'late')).toBe(true);
+    expect(stageAhead(lateFit({ win: 120, loss: 90, roi: 0.1 }, { win: 50, loss: 55, roi: -0.05 }), 'late')).toBe(false);
     // Each stretch on its own record.
-    expect(stageAhead(fit({ win: 58, loss: 42, roi: 0.1, lo: -0.05, hi: 0.25 }), 'early')).toBe(false);
+    expect(stageAhead(lateFit({ win: 120, loss: 90, roi: 0.1 }, { win: 58, loss: 42, roi: 0.1 }), 'early')).toBe(false);
+  });
+
+  it('keeps picks on older lines from the opening and closing stretches folded, even once a stretch is listed', () => {
+    const now = Date.parse('2026-11-28T03:00:00Z');
+    const pick = (gameId: string, minAgo?: number) =>
+      ({ legs: [{ gameId, prop: { updated: minAgo == null ? undefined : new Date(now - minAgo * 60_000).toISOString() } }] }) as unknown as Parlay;
+    const markets = [
+      { gameId: 'q4', league: 'nba', clock: { period: 4, clockSec: 400 } },
+      { gameId: 'q3', league: 'nba', clock: { period: 3, clockSec: 400 } },
+    ] as GameMarket[];
+    const picks = [pick('q4', 1), pick('q4', 12), pick('q4'), pick('q3', 1), pick('q3', 12)];
+    const keys = (ps: Parlay[]) => ps.map((p) => `${p.legs[0].gameId}:${p.legs[0].prop!.updated ? 'dated' : 'undated'}`);
+    // Not listed yet: every 4th-quarter pick folds; the 3rd quarter's, fresh or not, list as before.
+    const before = splitByStage(picks, markets, lateFit(), now);
+    expect(before.tested).toEqual([picks[3], picks[4]]);
+    expect(before.untested).toEqual([picks[0], picks[1], picks[2]]);
+    // Listed on its fresh lines: only the fresh 4th-quarter pick joins.
+    const after = splitByStage(picks, markets, lateFit({ win: 120, loss: 90, roi: 0.1 }, { win: 58, loss: 42, roi: 0.1 }), now);
+    expect(after.tested).toEqual([picks[0], picks[3], picks[4]]);
+    expect(keys(after.untested)).toEqual(['q4:dated', 'q4:undated']);
   });
 });
