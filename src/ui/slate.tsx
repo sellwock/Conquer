@@ -18,7 +18,7 @@ import { blendText, LiveStatus, propMixText } from './parlays';
 import { NewsCard } from './newsCard';
 import type { NewsScan } from './news';
 import type { NotifyToggle } from './notify';
-import { BestBets, fitAhead, stageAhead, type FitState } from './bestBets';
+import { BestBets, fitAhead, splitByStage, stageAhead, type FitState } from './bestBets';
 import { stageOf } from '../model/liveWindow';
 
 type SortKey = 'tip' | 'spread' | 'total' | 'win' | 'edge' | 'prop';
@@ -132,7 +132,11 @@ export function SlateBoard(props: {
       const e = log[g.id];
       const row: Row = { g, n: e && fromEntry(e), logged: e ? { e, graded: e.status === 'final' ? gradeEntry(e) : null } : undefined };
       const lm = g.phase === 'in' ? liveMarkets?.[g.id] : undefined;
-      return lm ? { ...row, ...boardPicks(lm, weights), livePick: true, propHidden: hideLive, propUntested: !stageAhead(fit, stageOf(lm)) } : row;
+      if (!lm) return row;
+      const picks = boardPicks(lm, weights);
+      // The prop pick counts as untested where the Best bets card would fold it.
+      const propUntested = picks.bestProp ? splitByStage([picks.bestProp], [lm], fit).untested.length > 0 : !stageAhead(fit, stageOf(lm));
+      return { ...row, ...picks, livePick: true, propHidden: hideLive, propUntested };
     });
     const key = SORTS[sort];
     return out.sort((a, b) => key(b) - key(a) || Date.parse(a.g.date) - Date.parse(b.g.date));

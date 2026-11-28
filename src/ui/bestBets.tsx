@@ -48,20 +48,35 @@ export const fitAhead = (fit: FitState, when: FitWhen) => verdictOf(fit, when) !
 
 /**
  * Whether live picks from a stretch of the game are listed without asking: the tested stretch
- * always (its record is the fit's own), the opening and closing stretches once their own record,
- * scored on lines the fit never trained on, is ahead over at least STAGE_MIN_PICKS picks.
+ * always (its record is the fit's own); the opening and closing stretches once their record on
+ * fresh lines, scored on lines the fit never trained on, is ahead over at least STAGE_MIN_PICKS
+ * picks. Only fresh lines count there: in the 4th quarter a line the book hasn't touched in
+ * minutes has usually moved or been suspended at the book, and the first week's late picks won
+ * 100-33 on such lines against 25-20 on fresh ones, a record no one could have bet.
  */
 export function stageAhead(fit: FitState, stage: LiveStage): boolean {
   if (stage === 'tested') return true;
-  const t = fit.file?.live?.[stage]?.picks;
-  return !!t && t.win + t.loss >= STAGE_MIN_PICKS && fitVerdict(t) !== 'none';
+  const fresh = fit.file?.live?.[stage]?.byAge?.fresh;
+  return !!fresh && fresh.win + fresh.loss >= STAGE_MIN_PICKS && fresh.roi > 0;
 }
 
-/** Live picks from games where the record applies, and those from a stretch of the game it hasn't shown it can call. */
-export function splitByStage(singles: Parlay[], markets: GameMarket[], fit: FitState): { tested: Parlay[]; untested: Parlay[] } {
+/** Whether a pick's line was changed by the book in the last few minutes, by the feed's time. */
+const onFreshLine = (p: Parlay, now: number) => {
+  const age = lineAgeMin(p.legs[0].prop?.updated, now);
+  return age != null && age < STALE_LINE_MIN;
+};
+
+/**
+ * Live picks from games where the record applies, and the rest: picks from a stretch of the game
+ * it hasn't shown it can call, and, once a stretch has, its picks on older or undated lines.
+ */
+export function splitByStage(singles: Parlay[], markets: GameMarket[], fit: FitState, now = Date.now()): { tested: Parlay[]; untested: Parlay[] } {
   const stage = new Map(markets.map((m) => [m.gameId, stageOf(m)]));
   const tested: Parlay[] = [], untested: Parlay[] = [];
-  for (const p of singles) (stageAhead(fit, stage.get(p.legs[0].gameId) ?? 'tested') ? tested : untested).push(p);
+  for (const p of singles) {
+    const s = stage.get(p.legs[0].gameId) ?? 'tested';
+    (s === 'tested' || (stageAhead(fit, s) && onFreshLine(p, now)) ? tested : untested).push(p);
+  }
   return { tested, untested };
 }
 
@@ -295,11 +310,15 @@ function UntestedPicks(props: { fit: FitState; league: LeagueId; singles: Parlay
   const stages = new Set(props.markets.filter((m) => props.singles.some((p) => p.legs[0].gameId === m.gameId)).map(stageOf));
   const where = (['early', 'late'] as const).filter((s) => stages.has(s));
   const n = props.singles.length;
+  const promoted = where.length > 0 && where.every((s) => stageAhead(props.fit, s));
   return (
     <div class="untested">
       <p>
-        <span class="chip warn">Untested</span> {n} pick{n === 1 ? '' : 's'} from games in {where.map((s) => stageText(props.league, s)).join(' or ')}. The live record
-        covers lines from the 2nd and 3rd quarters{props.league === 'nba' ? '' : ' (10:00 into the game to 10:00 from the end)'}, so it says nothing yet about these.{' '}
+        <span class="chip warn">Untested</span> {n} pick{n === 1 ? '' : 's'} {promoted ? 'on older lines ' : ''}from games in{' '}
+        {where.map((s) => stageText(props.league, s)).join(' or ')}.{' '}
+        {promoted
+          ? 'Fresh lines from this part of the game have a record ahead of the book; older ones here have usually moved or been pulled at the book, so they stay out of the list.'
+          : `The live record covers lines from the 2nd and 3rd quarters${props.league === 'nba' ? '' : ' (10:00 into the game to 10:00 from the end)'}, so it says nothing yet about these.`}{' '}
         {!open && (
           <button type="button" class="link" onClick={() => setOpen(true)}>
             Show {n === 1 ? 'it' : 'them'}
@@ -307,13 +326,26 @@ function UntestedPicks(props: { fit: FitState; league: LeagueId; singles: Parlay
         )}
       </p>
       {where.map((s) => {
-        const t = props.fit.file?.live?.[s]?.picks;
+        const part = props.fit.file?.live?.[s];
+        const t = part?.picks;
+        const fresh = part?.byAge?.fresh;
         const label = stageText(props.league, s).replace(/ and overtime$/, '');
+        const freshN = fresh ? fresh.win + fresh.loss : 0;
         return (
           <p key={s} class="muted small">
-            {t && t.win + t.loss
-              ? `Picks from ${label} so far: ${t.win}-${t.loss}, ${signedPct(t.roi)} per bet on days the fit hadn't seen (95% range ${signedPct(t.lo)} to ${signedPct(t.hi)}). They join the list above once that's ahead over at least ${STAGE_MIN_PICKS} picks.`
-              : `No picks from ${label} graded yet. They join the list above once their own record is ahead over at least ${STAGE_MIN_PICKS} picks.`}
+            {t && t.win + t.loss ? (
+              <>
+                Picks from {label} so far: {t.win}-{t.loss}, {signedPct(t.roi)} per bet on days the fit hadn't seen
+                {freshN ? `; ${fresh!.win}-${fresh!.loss} (${signedPct(fresh!.roi)}) on lines the book had changed in the last ${STALE_LINE_MIN} minutes` : ''}. Only
+                fresh lines count here: this early or late, a line the book hasn't touched in minutes has often moved or been suspended at the book, so a result on it
+                overstates what you could have bet.{' '}
+                {stageAhead(props.fit, s)
+                  ? 'Fresh-line picks from this stretch are listed above.'
+                  : `Fresh-line picks join the list above once those are ahead over at least ${STAGE_MIN_PICKS} picks (${freshN} so far).`}
+              </>
+            ) : (
+              `No picks from ${label} graded yet. Fresh-line picks join the list above once they're ahead over at least ${STAGE_MIN_PICKS} picks.`
+            )}
           </p>
         );
       })}
