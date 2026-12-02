@@ -1,19 +1,19 @@
 {
-"lastRun": "2026-12-01T23:45:21.009Z",
+"lastRun": "2026-12-02T00:00:29.173Z",
 "model": "1.2.0",
-"requests": 54,
+"requests": 396,
 "snapshots": 0,
-"refreshed": 0,
+"refreshed": 21,
 "graded": 0,
 "voided": 0,
 "results": 0,
-"propsPre": 0,
+"propsPre": 3,
 "propsLive": 0,
 "propsGraded": 0,
-"propsOpen": 0,
-"news": 2,
+"propsOpen": 1,
+"news": 0,
 "propsNews": 0,
-"propsClose": 2,
+"propsClose": 0,
 "fit": 0,
-"errors": ["ncaam 401929390: Couldn't load the Mercer Bears roster."]
+"errors": []
 }
