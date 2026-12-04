@@ -1,9 +1,9 @@
 {
-"lastRun": "2026-12-04T00:15:22.065Z",
+"lastRun": "2026-12-04T00:30:33.669Z",
 "model": "1.2.0",
-"requests": 12,
+"requests": 57,
 "snapshots": 0,
-"refreshed": 0,
+"refreshed": 3,
 "graded": 0,
 "voided": 0,
 "results": 0,
@@ -13,7 +13,7 @@
 "propsOpen": 0,
 "news": 0,
 "propsNews": 0,
-"propsClose": 1,
+"propsClose": 0,
 "fit": 0,
 "errors": []
 }
