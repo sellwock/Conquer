@@ -1,10 +1,10 @@
 {
-"lastRun": "2026-12-05T21:45:18.047Z",
+"lastRun": "2026-12-05T22:00:29.210Z",
 "model": "1.2.0",
-"requests": 12,
-"snapshots": 0,
-"refreshed": 0,
-"graded": 3,
+"requests": 778,
+"snapshots": 20,
+"refreshed": 25,
+"graded": 2,
 "voided": 0,
 "results": 0,
 "propsPre": 0,
@@ -15,5 +15,5 @@
 "propsNews": 0,
 "propsClose": 0,
 "fit": 0,
-"errors": []
+"errors": ["ncaam 401919009: Couldn't load the Louisiana Ragin' Cajuns roster."]
 }
