@@ -1,10 +1,10 @@
 {
-"lastRun": "2026-12-06T20:15:15.467Z",
+"lastRun": "2026-12-06T20:30:24.392Z",
 "model": "1.2.0",
-"requests": 16,
+"requests": 9,
 "snapshots": 0,
 "refreshed": 0,
-"graded": 4,
+"graded": 0,
 "voided": 0,
 "results": 0,
 "propsPre": 0,
@@ -13,7 +13,7 @@
 "propsOpen": 0,
 "news": 0,
 "propsNews": 0,
-"propsClose": 1,
+"propsClose": 0,
 "fit": 0,
 "errors": []
 }
