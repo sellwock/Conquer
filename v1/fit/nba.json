@@ -1,9 +1,9 @@
 {
 "v": 2,
-"updatedAt": "2026-12-07T04:30:20.518Z",
+"updatedAt": "2026-12-08T00:15:19.485Z",
 "league": "nba",
 "model": "1.2.0",
-"history": {"model":"1.2.0","updatedAt":"2026-11-30T23:41:34.828Z"},
+"history": {"model":"1.2.0","updatedAt":"2026-12-08T00:01:51.267Z"},
 "minEdge": 0.03,
 "minTrainGames": 20,
 "pre": {"coef":[0.0053,1.0385,0.1082],"lines":29522,"games":336,"models":{"1.2.0":29522},"flat":{"over":{"win":14339,"loss":15183,"roi":-0.083},"under":{"win":15183,"loss":14339,"roi":-0.0435}},"resimulated":152,"test":{"lines":27068,"games":308,"days":42,"brier":{"fit":0.248,"market":0.248,"diff":0,"lo":-0.0004,"hi":0.0005},"picks":{"win":135,"loss":128,"units":-2.57,"roi":-0.0098,"lo":-0.124,"hi":0.0988,"said":0.5434,"unders":260},"moved":{"toward":14,"away":11,"same":76}},"open":{"lines":14023,"games":168,"days":25,"brier":{"fit":0.2483,"market":0.248,"diff":0.0003,"lo":-0.0003,"hi":0.0008},"picks":{"win":49,"loss":44,"units":2.38,"roi":0.0256,"lo":-0.1644,"hi":0.2254,"said":0.534,"unders":93},"moved":{"toward":47,"away":27,"same":16}}},
