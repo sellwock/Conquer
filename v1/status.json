@@ -1,5 +1,5 @@
 {
-"lastRun": "2026-12-15T04:00:25.002Z",
+"lastRun": "2026-12-15T04:15:22.071Z",
 "model": "1.2.0",
 "requests": 31,
 "snapshots": 0,
@@ -9,11 +9,11 @@
 "results": 0,
 "propsPre": 0,
 "propsLive": 1,
-"propsGraded": 0,
+"propsGraded": 1,
 "propsOpen": 0,
 "news": 0,
 "propsNews": 0,
 "propsClose": 0,
-"fit": 0,
+"fit": 1,
 "errors": []
 }
